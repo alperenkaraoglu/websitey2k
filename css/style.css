@@ -42,11 +42,11 @@ body.is-invert{
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:hidden;overflow-x:clip}
 body{
   margin:0;background:var(--dark);color:var(--on-dark);
   font-family:var(--f);line-height:1.5;
-  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;overflow-x:clip;-webkit-font-smoothing:antialiased;
 }
 body.is-booting{overflow:hidden}
 img{max-width:100%;display:block}
@@ -182,55 +182,14 @@ body.is-invert .boot{--el-inv:1}
 
 /* ---- 02 work ---- */
 .machine{height:100svh;display:flex;flex-direction:column;position:relative}
-/* The flower sits in its own stage BEHIND the WebGL canvas, which is now
-   genuinely transparent. Being an ordinary cut-out is the whole point: it keys
-   off the paper like every other one — dark on white paper, light on black,
-   never a white box on black — and it takes the rotation and the tracker for
-   free. It replaced a leopard photograph that could do none of that. */
 .machine .stage{z-index:1}
-/* Sized and centred in container units, never with a centring transform or the
-   independent `translate` property — the tracker reads offsetLeft/offsetTop
-   plus the computed `transform`, and either of those would desync the contour
-   from the artwork. Source is 1248x1152, so height = width / 1.0833. */
-/* Sized against the VIEWPORT, not the stage: the stage overflows on a cover
-   crop, so a stage-relative size would bleed the petals off screen. Source is
-   1248x1152, so width = height * 1.0833 and half of that is 0.5417.
-   Never centred with a transform or the independent `translate` property — the
-   tracker reads offsetLeft/offsetTop plus the computed `transform`, and either
-   would desync the contour from the artwork. */
-.el--flower{
-  height:104svh;width:auto;
-  left:calc(50cqw - 56.3svh);
-  top:calc(50cqh - 52svh);
-  transform:translateY(var(--ty,0)) rotate(var(--spin));
-  animation:spin-cw 214s linear infinite;
-}
-.machine__stage{position:relative;flex:1;min-height:0;z-index:2}
-#pspCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
-/* deliberately NOT inverted: the bloom and the screen are emitted light,
-   and inverting turns the highlights into black smears */
-.machine__loading{position:absolute;inset:auto 0 50% 0;text-align:center;z-index:3;transition:opacity .5s}
-.machine__loading.is-off{opacity:0;pointer-events:none}
-.spin{display:inline-block;width:11px;height:11px;border:1px solid currentColor;border-top-color:transparent;border-radius:50%;opacity:.5;animation:spin .9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-.rail{
-  position:absolute;left:var(--gutter);bottom:clamp(1.6rem,5vh,3.2rem);z-index:6;
-  display:flex;align-items:baseline;gap:.45rem;font-family:var(--f-vcr);color:var(--on-dark);
-}
-.rail b{font-size:clamp(1.8rem,4vw,3rem);font-weight:400;line-height:1;font-variant-numeric:tabular-nums}
-.rail i{font-style:normal;font-size:.9rem;opacity:.45}
-.rail__open{
-  margin-left:.7rem;align-self:center;width:36px;height:36px;display:grid;place-items:center;
-  border:1px solid currentColor;font-size:1rem;line-height:1;
-  transition:background .25s,color .25s,transform .4s var(--ease);
-}
-.rail__open:hover{background:var(--on-dark);color:var(--dark);transform:translate(2px,-2px)}
-.rail.is-swap b{animation:flick .3s steps(2) both}
-@keyframes flick{0%{opacity:0}50%,100%{opacity:1}}
-
-.keys{position:absolute;right:var(--gutter);bottom:clamp(1.6rem,5vh,3.2rem);z-index:6;display:flex;gap:.3rem;color:var(--on-dark)}
-kbd{font-family:var(--f-vcr);font-size:.8rem;border:1px solid currentColor;opacity:.45;padding:.1rem .35rem;min-width:24px;text-align:center}
+.machine__stage{position:relative;flex:1;min-height:0;z-index:2;display:grid;place-items:center;padding:2rem var(--gutter)}
+.qr-wrap{display:flex;flex-direction:column;align-items:center;gap:1.1rem;max-width:100%}
+.qr-wrap ascii-qr{--aq-radius:2px;--aq-border:rgba(255,255,255,.22);--aq-hover-border:rgba(255,255,255,.65);--aq-focus:#ffffff;max-width:100%}
+body.is-invert .qr-wrap ascii-qr{--aq-border:rgba(0,0,0,.22);--aq-hover-border:rgba(0,0,0,.65);--aq-focus:#000000}
+.qr-hint{margin:0;font-family:var(--f-vcr);font-size:clamp(.72rem,1vw,.86rem);letter-spacing:.14em;text-transform:uppercase;color:var(--on-dark);opacity:.55;text-align:center}
+.qr-hint--touch{display:none}
+@media (hover:none){.qr-hint--desk{display:none}.qr-hint--touch{display:inline}}
 
 /* ---- 03 about ---- */
 .about{height:100svh;display:grid;place-items:center}
@@ -286,38 +245,53 @@ kbd{font-family:var(--f-vcr);font-size:.8rem;border:1px solid currentColor;opaci
    width and grow taller instead. The section grows with it, and the
    viewport-anchored mask no longer makes sense, so it comes off. */
 @media (max-width:820px){
-  .keys{display:none}
   .hero,.about,.contact{height:auto;min-height:100svh;place-items:center}
   .stage,.contact .stage{
     position:relative;inset:auto;margin:0;
-    width:100vw;height:auto;min-height:100svh;container-type:normal;
+    width:100%;height:auto;min-height:100svh;container-type:normal;
     -webkit-mask-image:none;mask-image:none;
   }
-  .lay--shutter{left:6%;top:36%;font-size:9vw}
-  .lay--kif{left:62%;top:54%;font-size:9vw}
-  .el--dice{left:20%;top:40%;width:58%}
-  .el--star-a{left:54%;top:1%;width:54%}
-  .el--star-b{left:-26%;top:64%;width:92%}
-  .lay--abouth{left:50%;top:18%;transform:translate(-50%,var(--ty,0));font-size:6.4vw}
-  .lay--bio{left:6%;top:32%;width:88%;margin-left:0;font-size:3.9vw;text-align:left}
-  .el--cd-a{left:-16%;top:-5%;width:58%}
-  .el--cd-b{left:62%;top:80%;width:48%}
-  .lay--contact{left:6%;top:33%;font-size:9vw}
-  .lay--me{left:60%;top:57%;font-size:9vw}
-  .el--cards{left:19%;top:34%;width:64%}
-  .el--flower{width:130%;left:-15%;top:22%}
-  .lay--icons{left:50%;top:90%;transform:translateX(-50%);gap:6vw}
-  .lay--icons a{width:8vw;height:8vw}
+  .machine{height:auto;min-height:82svh;padding:4.5rem 0}
+  .machine .stage{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+  .ctl{
+    right:max(1rem, env(safe-area-inset-right));
+    bottom:max(.9rem, env(safe-area-inset-bottom));
+    gap:.15rem;
+  }
+  .ctl__b{min-height:36px;display:inline-flex;align-items:center;font-size:.82rem;padding:.2rem .1rem}
+  .lay--shutter{left:7%;top:34%;font-size:clamp(2.1rem,10.5vw,4.2rem)}
+  .lay--kif{left:auto;right:7%;top:55%;font-size:clamp(2.1rem,10.5vw,4.2rem)}
+  .el--dice{left:22%;top:34%;width:56%;transform:translateY(var(--ty,0));opacity:.78}
+  .el--star-a{left:auto;right:-8%;top:2%;width:52vw}
+  .el--star-b{left:-24%;top:auto;bottom:4%;width:84vw}
+  .cue{bottom:max(1.2rem, env(safe-area-inset-bottom))}
+  .about .stage{
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    gap:1.5rem;padding:6rem clamp(1.25rem,6vw,3rem) 7rem;
+  }
+  .lay--abouth{position:relative;left:auto;top:auto;transform:translateY(var(--ty,0));font-size:clamp(1.5rem,6.8vw,2.4rem);text-align:center}
+  .lay--bio{
+    position:relative;left:auto;top:auto;width:100%;max-width:40ch;margin:0;
+    font-size:clamp(.98rem,4.1vw,1.2rem);line-height:1.55;text-align:left;
+  }
+  .lay--bio p+p{margin-top:.85em}
+  .el--cd-a{left:-18%;top:-4%;width:54vw;opacity:.45}
+  .el--cd-b{left:auto;right:-16%;top:auto;bottom:-2%;width:46vw;opacity:.45}
+  .lay--contact{left:7%;top:31%;font-size:clamp(2.1rem,10.5vw,4.2rem)}
+  .lay--me{left:auto;right:7%;top:53%;font-size:clamp(2.1rem,10.5vw,4.2rem)}
+  .el--cards{left:20%;top:31%;width:60%;transform:translateY(var(--ty,0));opacity:.82}
+  .lay--icons{left:50%;top:auto;bottom:max(5.4rem,calc(4.4rem + env(safe-area-inset-bottom)));transform:translateX(-50%);gap:1.5rem}
+  .lay--icons a{width:44px;height:44px;padding:7px}
 }
 
 /* ============ REDUCED MOTION ============ */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .cue i::after,.rail.is-swap b{animation:none}
-  .el--star-a,.el--star-b,.el--flower{animation:none;transform:translateY(var(--ty,0))}
+  .cue i::after{animation:none}
+  .el--star-a,.el--star-b{animation:none;transform:translateY(var(--ty,0))}
   .rev{opacity:1;filter:none;visibility:visible;transition:none}
   .el.rev,.el.rev.is-shown{opacity:1;filter:invert(var(--el-inv));transition:none}
   .el,.lay{--ty:0 !important}
   [data-rise]{opacity:1;transform:none;filter:none;transition:none}
-  .lay--icons a,.lay--icons img,.rail__open,.ctl__b::after{transition:none}
+  .lay--icons a,.lay--icons img,.ctl__b::after{transition:none}
 }

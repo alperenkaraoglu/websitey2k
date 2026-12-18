@@ -42,18 +42,13 @@
 
 <!-- ============ 02 · WORK ============ -->
 <section class="sec sec--dark machine" id="work">
-  <div class="stage" aria-hidden="true">
-    <img src="assets/el/flower.png" alt="" class="el el--flower" />
-  </div>
+  <div class="stage" aria-hidden="true"></div>
   <div class="machine__stage">
-    <canvas id="pspCanvas"></canvas>
-    <div class="machine__loading" id="pspLoading"><i class="spin" aria-hidden="true"></i></div>
+    <div class="qr-wrap">
+      <ascii-qr id="workQr" src="./ascii-qr-engine/assets/07-headphones-cat.jpg" theme="auto" value="https://www.youtube.com/watch?v=TR3Vdo5etCQ" size="380"></ascii-qr>
+      <p class="qr-hint"><span class="qr-hint--desk">hover to scan</span><span class="qr-hint--touch">tap to scan</span></p>
+    </div>
   </div>
-  <div class="rail" id="rail" aria-live="polite">
-    <b id="railIdx">01</b><i id="railTot">/09</i>
-    <a class="rail__open" id="railOpen" href="#" target="_blank" rel="noopener" aria-label="Open this post">↗</a>
-  </div>
-  <div class="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd>✕</kbd></div>
 </section>
 
 <!-- ============ 03 · ABOUT ============ -->
@@ -101,16 +96,9 @@
      so it is buffered and ready to be unmuted the instant the visitor clicks -->
 <audio id="bgAudio" src="assets/audio/theme.mp3" loop preload="auto" playsinline></audio>
 
-<script type="importmap">
-{ "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
-} }
-</script>
-<script src="js/data.js"></script>
+<script src="./ascii-qr-engine/ascii-qr.js"></script>
 <script src="js/contours.js"></script>
 <script src="js/main.js"></script>
 <script src="js/track.js"></script>
-<script type="module" src="js/psp.js"></script>
 </body>
 </html>

@@ -49,7 +49,8 @@
   }
 
   function finishBoot() {
-    // wait for the 3D scene (or bail after 9s so a slow CDN never traps anyone)
+    // wait for the 3D scene (or release immediately when no 3D canvas is mounted)
+    if (!document.getElementById('pspCanvas')) SK.fireReady();
     var released = false;
     function release() {
       if (released) return; released = true;
@@ -289,13 +290,14 @@
     }
 
     /* --- per-element drift --- */
+    var mobileScale = window.innerWidth <= 820 ? 0.35 : 1;
     for (var j = 0; j < movers.length; j++) {
       var m = movers[j];
       if (!m.__d) continue;
       var r = m.parentNode.getBoundingClientRect();
       if (r.bottom < -vh || r.top > vh * 2) continue;      // far off-screen, skip
       var p = (r.top + r.height / 2 - vh / 2) / vh;        // -1 .. 1 through the viewport
-      m.style.setProperty('--ty', (p * m.__d * vh).toFixed(1) + 'px');
+      m.style.setProperty('--ty', (p * m.__d * vh * mobileScale).toFixed(1) + 'px');
     }
   }
 
@@ -362,4 +364,24 @@
     }, { threshold: 0.18 });
     document.querySelectorAll('.about, .contact').forEach(function (el) { io.observe(el); });
   }
+
+  /* ---------------------------------------------------------- */
+  /* RESPONSIVE ASCII QR SIZING                                 */
+  /* ---------------------------------------------------------- */
+  var workQr = document.getElementById('workQr');
+  function sizeWorkQr() {
+    if (!workQr) return;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var s = w <= 420
+      ? Math.max(220, w - 72)
+      : (w <= 820 ? Math.min(340, w - 80) : Math.min(400, Math.max(300, Math.round(h * 0.48))));
+    if (workQr.getAttribute('size') !== String(s)) workQr.setAttribute('size', String(s));
+  }
+  sizeWorkQr();
+  var qrResizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(qrResizeTimer);
+    qrResizeTimer = setTimeout(sizeWorkQr, 150);
+  }, { passive: true });
 })();
