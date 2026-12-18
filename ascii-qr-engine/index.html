@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ascii qr-engine. — Siyah Beyaz Vitrin</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --surface-2: #141414;
+      --border: rgba(255, 255, 255, 0.16);
+      --border-strong: rgba(255, 255, 255, 0.45);
+      --text: #ffffff;
+      --text-2: #a3a3a3;
+      --text-3: #8a8a8a;
+      --code-bg: #050505;
+      --aq-radius: 2px;
+      --font-sans: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100dvh;
+      position: relative;
+      padding: 32px 20px 56px;
+      overflow-x: hidden;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .topo-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.055;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Reticle / corner viewfinder brackets */
+    .reticle {
+      position: relative;
+    }
+
+    .reticle::before,
+    .reticle::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .reticle::before {
+      background:
+        linear-gradient(to right, #ffffff 10px, transparent 10px) 0 0 / 100% 1.5px no-repeat,
+        linear-gradient(to bottom, #ffffff 10px, transparent 10px) 0 0 / 1.5px 100% no-repeat,
+        linear-gradient(to left, #ffffff 10px, transparent 10px) 100% 0 / 100% 1.5px no-repeat,
+        linear-gradient(to bottom, #ffffff 10px, transparent 10px) 100% 0 / 1.5px 100% no-repeat;
+    }
+
+    .reticle::after {
+      background:
+        linear-gradient(to right, #ffffff 10px, transparent 10px) 0 100% / 100% 1.5px no-repeat,
+        linear-gradient(to top, #ffffff 10px, transparent 10px) 0 100% / 1.5px 100% no-repeat,
+        linear-gradient(to left, #ffffff 10px, transparent 10px) 100% 100% / 100% 1.5px no-repeat,
+        linear-gradient(to top, #ffffff 10px, transparent 10px) 100% 100% / 1.5px 100% no-repeat;
+    }
+
+    /* Hero header */
+    .hero-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-2);
+    }
+
+    .hero-top-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sq-dot {
+      width: 6px;
+      height: 6px;
+      background: #ffffff;
+      display: inline-block;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: center;
+    }
+
+    @media (max-width: 720px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    h1 em {
+      font-style: italic;
+      font-weight: 400;
+      color: #d4d4d4;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      max-width: 58ch;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-2);
+    }
+
+    .term-meta {
+      border-left: 1px solid var(--border);
+      padding-left: 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 720px) {
+      .term-meta {
+        border-left: 0;
+        border-top: 1px solid var(--border);
+        padding-left: 0;
+        padding-top: 12px;
+      }
+    }
+
+    .term-meta strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Section divider bars */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .sec-num {
+      font-family: var(--font-sans);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .sec-den {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    .sec-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-2);
+    }
+
+    .tag-row {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: var(--surface);
+      color: var(--text-2);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 680px) {
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--text-2);
+      margin-bottom: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    input[type="text"]:focus {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 2px;
+      border: 1px solid #ffffff;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+    }
+
+    .upload-btn:hover {
+      background: #e5e5e5;
+    }
+
+    .upload-btn:active {
+      transform: translateY(1px);
+    }
+
+    .upload-btn:focus-within {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .upload-btn input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Gallery 3x2 grid */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .gallery {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+      background: #0d0d0d;
+    }
+
+    .card[data-selected="true"] {
+      border-color: #ffffff;
+    }
+
+    .card[data-selected="true"]::before,
+    .card[data-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .card[data-selected="true"]::before {
+      background:
+        linear-gradient(to right, #ffffff 9px, transparent 9px) 0 0 / 100% 2px no-repeat,
+        linear-gradient(to bottom, #ffffff 9px, transparent 9px) 0 0 / 2px 100% no-repeat,
+        linear-gradient(to left, #ffffff 9px, transparent 9px) 100% 0 / 100% 2px no-repeat,
+        linear-gradient(to bottom, #ffffff 9px, transparent 9px) 100% 0 / 2px 100% no-repeat;
+    }
+
+    .card[data-selected="true"]::after {
+      background:
+        linear-gradient(to right, #ffffff 9px, transparent 9px) 0 100% / 100% 2px no-repeat,
+        linear-gradient(to top, #ffffff 9px, transparent 9px) 0 100% / 2px 100% no-repeat,
+        linear-gradient(to left, #ffffff 9px, transparent 9px) 100% 100% / 100% 2px no-repeat,
+        linear-gradient(to top, #ffffff 9px, transparent 9px) 100% 100% / 2px 100% no-repeat;
+    }
+
+    .card-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+
+    .card-stage {
+      width: 100%;
+      display: grid;
+      place-items: center;
+    }
+
+    .card-meta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .palette-dots {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .swatch + .swatch {
+      margin-left: 3px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .embed-select-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 4px 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+    }
+
+    .embed-select-btn:hover,
+    .card[data-selected="true"] .embed-select-btn {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
+    }
+
+    .embed-select-btn:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .remove-card-btn {
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: color 0.2s var(--ease);
+    }
+
+    .remove-card-btn:hover,
+    .remove-card-btn:focus-visible {
+      color: #ffffff;
+      outline: none;
+      text-decoration: underline;
+    }
+
+    /* Embed Panel */
+    .embed-panel {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .embed-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .embed-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+
+    button.copy-btn {
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    button.copy-btn:hover {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
+    }
+
+    button.copy-btn:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    pre.code {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 2px;
+      background: var(--code-bg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e5e5e5;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Footer */
+    footer.closing {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: var(--surface);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    footer.closing a {
+      color: var(--text);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    footer.closing a:hover {
+      border-bottom-color: #ffffff;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg class="topo-bg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="none" stroke="#ffffff" stroke-width="1">
+      <path d="M-80 140 C 160 60, 320 220, 560 150 C 800 80, 980 210, 1280 120" />
+      <path d="M-80 220 C 180 150, 360 290, 620 210 C 860 130, 1020 260, 1280 180" />
+      <path d="M-80 310 C 210 240, 410 380, 660 290 C 900 200, 1060 330, 1280 260" />
+      <path d="M-80 560 C 190 480, 390 640, 650 550 C 890 460, 1040 590, 1280 510" />
+      <path d="M-80 660 C 220 590, 440 730, 700 640 C 920 560, 1080 680, 1280 610" />
+      <path d="M-80 760 C 240 700, 480 820, 740 740 C 960 670, 1100 770, 1280 710" />
+    </g>
+  </svg>
+
+  <div class="container">
+    <header class="hero-box reticle">
+      <div class="hero-top">
+        <span>00 // ASCII-QR-ENGINE</span>
+        <span class="hero-top-right"><span class="sq-dot" aria-hidden="true"></span> HOVER → QR · @alperenkaraoglu</span>
+      </div>
+      <div class="hero-grid">
+        <div>
+          <h1><em>ascii</em> qr-engine.</h1>
+          <p class="subtitle">Metin ASCII art ve görselleri fiziksel piksel göçüyle gerçek, taranabilir QR koda dönüştüren sıfır bağımlılıklı Web Component.</p>
+        </div>
+        <div class="term-meta" aria-label="Bileşen teknik özeti">
+          <div>motor  : <strong>canvas · spring</strong></div>
+          <div>vitrin : <strong>06 sabit</strong></div>
+          <div>embed  : <strong>2 satır</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <section aria-label="Hedef URL ve görsel girişi">
+      <div class="toolbar">
+        <div>
+          <label class="field-label" for="qr-input">01 // QR Hedef URL veya Metin</label>
+          <input id="qr-input" type="text" value="https://github.com/alperenkaraoglu" autocomplete="off" spellcheck="false" />
+        </div>
+        <label class="upload-btn" tabindex="0">
+          Kendi Görselini Dene
+          <input id="file-input" type="file" accept="image/*" />
+        </label>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <div class="section-title">
+        <span class="sec-num">02</span>
+        <span class="sec-den">/06</span>
+        <span class="sec-label">VİTRİN // SABİT KOLEKSİYON</span>
+      </div>
+      <div class="tag-row" aria-hidden="true">
+        <span class="tag">CANVAS</span>
+        <span class="tag">SPRING</span>
+        <span class="tag">AUTO-PALETTE</span>
+      </div>
+    </div>
+
+    <section class="gallery" id="gallery" aria-label="Vitrin ve Görsel QR Kartları">
+      <article class="card" data-key="00-butterfly" data-showcase="true" data-selected="true">
+        <div class="card-top">
+          <span>01/06 · ASCII</span>
+          <span class="palette-slot"></span>
+        </div>
+        <div class="card-stage">
+          <ascii-qr id="card-0" data-key="00-butterfly" theme="dark-gold" value="https://github.com/alperenkaraoglu" size="260"></ascii-qr>
+        </div>
+        <div class="card-meta">
+          <span class="card-title">Altın Kelebek</span>
+          <div class="card-actions">
+            <button type="button" class="embed-select-btn" data-select="00-butterfly">Gömme Kodu ↗</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-key="01-question" data-showcase="true">
+        <div class="card-top">
+          <span>02/06 · PIXEL</span>
+          <span class="palette-slot"></span>
+        </div>
+        <div class="card-stage">
+          <ascii-qr id="card-1" data-key="01-question" data-asset="06-question.png" theme="auto" value="https://github.com/alperenkaraoglu" size="260"></ascii-qr>
+        </div>
+        <div class="card-meta">
+          <span class="card-title">Piksel ?</span>
+          <div class="card-actions">
+            <button type="button" class="embed-select-btn" data-select="01-question">Gömme Kodu ↗</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-key="02-cat" data-showcase="true">
+        <div class="card-top">
+          <span>03/06 · 3D</span>
+          <span class="palette-slot"></span>
+        </div>
+        <div class="card-stage">
+          <ascii-qr id="card-2" data-key="02-cat" data-asset="07-headphones-cat.jpg" theme="auto" value="https://github.com/alperenkaraoglu" size="260"></ascii-qr>
+        </div>
+        <div class="card-meta">
+          <span class="card-title">Kulaklıklı Kedi</span>
+          <div class="card-actions">
+            <button type="button" class="embed-select-btn" data-select="02-cat">Gömme Kodu ↗</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-key="03-portrait" data-showcase="true">
+        <div class="card-top">
+          <span>04/06 · ASCII</span>
+          <span class="palette-slot"></span>
+        </div>
+        <div class="card-stage">
+          <ascii-qr id="card-3" data-key="03-portrait" data-asset="08-ascii-portrait.jpg" theme="auto" value="https://github.com/alperenkaraoglu" size="260"></ascii-qr>
+        </div>
+        <div class="card-meta">
+          <span class="card-title">ASCII Portre</span>
+          <div class="card-actions">
+            <button type="button" class="embed-select-btn" data-select="03-portrait">Gömme Kodu ↗</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-key="04-sky-bird" data-showcase="true">
+        <div class="card-top">
+          <span>05/06 · SCENE</span>
+          <span class="palette-slot"></span>
+        </div>
+        <div class="card-stage">
+          <ascii-qr id="card-4" data-key="04-sky-bird" data-asset="10-sky-bird.jpg" theme="auto" value="https://github.com/alperenkaraoglu" size="260"></ascii-qr>
+        </div>
+        <div class="card-meta">
+          <span class="card-title">Gökyüzü Kuşu</span>
+          <div class="card-actions">
+            <button type="button" class="embed-select-btn" data-select="04-sky-bird">Gömme Kodu ↗</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-key="05-lotus" data-showcase="true">
+        <div class="card-top">
+          <span>06/06 · ASCII</span>
+          <span class="palette-slot"></span>
+        </div>
+        <div class="card-stage">
+          <ascii-qr id="card-5" data-key="05-lotus" data-asset="11-ascii-lotus.jpg" theme="auto" value="https://github.com/alperenkaraoglu" size="260"></ascii-qr>
+        </div>
+        <div class="card-meta">
+          <span class="card-title">Sayı Lotusu</span>
+          <div class="card-actions">
+            <button type="button" class="embed-select-btn" data-select="05-lotus">Gömme Kodu ↗</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="embed-panel" aria-label="Seçili kart gömme kodu">
+      <div class="embed-head">
+        <span class="embed-title" id="embed-label">03 // Seçili Kart Gömme Kodu (Altın Kelebek)</span>
+        <button type="button" class="copy-btn" id="copy-btn">Kodu Kopyala</button>
+      </div>
+      <pre class="code" id="embed-code"></pre>
+    </section>
+
+    <footer class="closing">
+      <span><strong><em>ascii</em> qr-engine.</strong></span>
+      <span>MIT Lisansı · Sıfır Bağımlılık</span>
+      <a href="https://github.com/alperenkaraoglu/ascii-qr-engine" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </footer>
+  </div>
+
+  <script src="./assets-inline.js"></script>
+  <script src="./ascii-qr.js"></script>
+  <script>
+    const gallery = document.getElementById('gallery');
+    const input = document.getElementById('qr-input');
+    const fileInput = document.getElementById('file-input');
+    const embedCode = document.getElementById('embed-code');
+    const embedLabel = document.getElementById('embed-label');
+    const copyBtn = document.getElementById('copy-btn');
+
+    let selectedKey = '00-butterfly';
+
+    function escapeAttr(str) {
+      return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    function updateCardPaletteUI(card) {
+      const el = card.querySelector('ascii-qr');
+      if (!el) return;
+      const bg = el.getAttribute('data-detected-bg');
+      const fg = el.getAttribute('data-detected-fg');
+      if (!bg || !fg) return;
+
+      const slot = card.querySelector('.palette-slot');
+      if (!slot) return;
+      let dots = slot.querySelector('.palette-dots');
+      if (!dots) {
+        dots = document.createElement('span');
+        dots.className = 'palette-dots';
+        dots.innerHTML = '<span class="swatch sw-bg"></span><span class="swatch sw-fg"></span>';
+        slot.appendChild(dots);
+      }
+      dots.querySelector('.sw-bg').style.backgroundColor = bg;
+      dots.querySelector('.sw-fg').style.backgroundColor = fg;
+      dots.title = `Palet: ${bg} / ${fg}`;
+    }
+
+    function observeCardPalette(card) {
+      const el = card.querySelector('ascii-qr');
+      if (!el) return;
+      updateCardPaletteUI(card);
+      const obs = new MutationObserver(() => updateCardPaletteUI(card));
+      obs.observe(el, { attributes: true, attributeFilter: ['data-ready', 'data-detected-bg', 'data-detected-fg'] });
+    }
+
+    document.querySelectorAll('.card').forEach(observeCardPalette);
+
+    // Bind inline data URIs (for file:// support) or ./assets/ path
+    document.querySelectorAll('ascii-qr[data-asset]').forEach((el) => {
+      const name = el.getAttribute('data-asset');
+      const inlineMap = window.ASCII_QR_ASSETS || null;
+      const src = inlineMap && inlineMap[name] ? inlineMap[name] : `./assets/${name}`;
+      el.setAttribute('src', src);
+    });
+
+    function syncEmbed() {
+      const val = input.value.trim() || 'https://github.com/alperenkaraoglu';
+      const card = selectedKey ? document.querySelector(`.card[data-key="${selectedKey}"]`) : null;
+      if (!card) {
+        embedLabel.textContent = '03 // Seçili Kart Gömme Kodu (Yok)';
+        embedCode.textContent = 'Vitrinde kart yok — "Kendi Görselini Dene" ile yeni görsel ekleyebilirsin.';
+        return;
+      }
+      const el = card.querySelector('ascii-qr');
+      const title = card.querySelector('.card-title')?.textContent || 'ASCII QR';
+      embedLabel.textContent = `03 // Seçili Kart Gömme Kodu (${title})`;
+
+      const asset = el ? el.getAttribute('data-asset') : null;
+      const theme = el ? el.getAttribute('theme') : 'dark-gold';
+      const attrs = [];
+      if (asset) attrs.push(`src="./assets/${escapeAttr(asset)}"`);
+      if (theme) attrs.push(`theme="${escapeAttr(theme)}"`);
+      attrs.push(`value="${escapeAttr(val)}"`);
+      embedCode.textContent = `<script src="./ascii-qr.js"><\/script>\n<ascii-qr ${attrs.join(' ')}></ascii-qr>`;
+    }
+
+    function selectCard(key) {
+      selectedKey = key;
+      document.querySelectorAll('.card').forEach((c) => {
+        c.setAttribute('data-selected', String(key !== null && c.getAttribute('data-key') === key));
+      });
+      syncEmbed();
+    }
+
+    function removeCard(key) {
+      const card = document.querySelector(`.card[data-key="${key}"]`);
+      if (!card || card.getAttribute('data-showcase') === 'true') return;
+      const wasSelected = selectedKey === key;
+      card.remove();
+      if (wasSelected) {
+        const nextCard = gallery.querySelector('.card');
+        selectCard(nextCard ? nextCard.getAttribute('data-key') : null);
+      }
+    }
+
+    gallery.addEventListener('click', (e) => {
+      const selectBtn = e.target.closest('.embed-select-btn');
+      if (selectBtn) {
+        selectCard(selectBtn.getAttribute('data-select'));
+        return;
+      }
+      const removeBtn = e.target.closest('.remove-card-btn');
+      if (removeBtn) {
+        removeCard(removeBtn.getAttribute('data-remove'));
+      }
+    });
+
+    input.addEventListener('input', () => {
+      const val = input.value.trim() || 'https://github.com/alperenkaraoglu';
+      document.querySelectorAll('ascii-qr').forEach((el) => {
+        el.setAttribute('value', val);
+      });
+      syncEmbed();
+    });
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const key = `custom-${Date.now()}`;
+        const val = input.value.trim() || 'https://github.com/alperenkaraoglu';
+        const article = document.createElement('article');
+        article.className = 'card';
+        article.setAttribute('data-key', key);
+        article.setAttribute('data-custom', 'true');
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        const topLabel = document.createElement('span');
+        topLabel.textContent = 'ÖZEL · AUTO';
+        const pSlot = document.createElement('span');
+        pSlot.className = 'palette-slot';
+        top.append(topLabel, pSlot);
+
+        const stage = document.createElement('div');
+        stage.className = 'card-stage';
+        const el = document.createElement('ascii-qr');
+        el.setAttribute('data-key', key);
+        el.setAttribute('data-asset', file.name);
+        el.setAttribute('theme', 'auto');
+        el.setAttribute('value', val);
+        el.setAttribute('size', '260');
+        el.setAttribute('src', String(reader.result));
+        stage.appendChild(el);
+
+        const meta = document.createElement('div');
+        meta.className = 'card-meta';
+        const title = document.createElement('span');
+        title.className = 'card-title';
+        title.textContent = file.name.slice(0, 22);
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'embed-select-btn';
+        btn.setAttribute('data-select', key);
+        btn.textContent = 'Gömme Kodu ↗';
+        const remBtn = document.createElement('button');
+        remBtn.type = 'button';
+        remBtn.className = 'remove-card-btn';
+        remBtn.setAttribute('data-remove', key);
+        remBtn.setAttribute('aria-label', `${file.name} kartını kaldır`);
+        remBtn.textContent = 'Kaldır';
+        actions.append(btn, remBtn);
+        meta.append(title, actions);
+
+        article.append(top, stage, meta);
+        gallery.prepend(article);
+        observeCardPalette(article);
+        selectCard(key);
+        fileInput.value = '';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(embedCode.textContent);
+        copyBtn.textContent = 'Kopyalandı';
+        setTimeout(() => { copyBtn.textContent = 'Kodu Kopyala'; }, 1400);
+      } catch {
+        copyBtn.textContent = 'Seçip Kopyala';
+      }
+    });
+
+    syncEmbed();
+  </script>
+</body>
+</html>
