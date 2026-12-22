@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Hizlan — Terminal ve kod hız testi</title>
+  <meta name="description" content="Temel Linux, ağ komutları, SQL, başlangıç Python ve C++ için sade terminal hız testi ve hafıza aracı." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./styles.css?v=12" />
+</head>
+<body data-typing="false" data-view="editor" data-mode="stream">
+  <a class="skip-link" href="#terminalStage">Terminale atla</a>
+
+  <svg class="topo-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="none" stroke="#e8e4dc" stroke-width="1">
+      <path d="M-80 180 C 180 120, 320 260, 560 210 C 820 155, 980 40, 1280 130 C 1390 165, 1460 150, 1540 120" />
+      <path d="M-80 240 C 160 180, 340 315, 600 265 C 860 215, 1020 105, 1300 185 C 1410 215, 1470 205, 1540 175" />
+      <path d="M-80 305 C 190 250, 370 380, 640 330 C 900 280, 1060 175, 1320 245 C 1430 275, 1480 260, 1540 235" />
+      <path d="M-80 560 C 170 490, 340 620, 590 570 C 830 520, 1000 410, 1260 495 C 1380 535, 1460 510, 1540 480" />
+      <path d="M-80 625 C 150 560, 360 690, 620 635 C 870 580, 1040 475, 1290 560 C 1400 595, 1470 575, 1540 545" />
+      <path d="M-80 700 C 200 635, 390 765, 660 710 C 920 655, 1090 555, 1340 635 C 1440 665, 1490 645, 1540 620" />
+      <path d="M-80 775 C 220 715, 420 835, 700 780 C 960 730, 1130 630, 1380 705 C 1470 735, 1500 720, 1540 695" />
+    </g>
+  </svg>
+
+  <textarea
+    id="hiddenInput"
+    class="hidden-input"
+    aria-label="Terminal yazma giriş alanı"
+    spellcheck="false"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    tabindex="0"
+  ></textarea>
+
+  <div class="shell-wrap">
+    <div class="console-shell reticle">
+      <header class="console-topbar" id="topbar">
+        <div class="topbar-id">
+          <span class="brand">Hizlan</span>
+          <span class="path-sep" aria-hidden="true">/</span>
+          <span class="term-path" id="termPath">~/hiz-testi/tumu</span>
+        </div>
+
+        <div class="mode-switch" role="group" aria-label="Çalışma modu" id="modeGroup">
+          <span class="mode-slider" aria-hidden="true"></span>
+          <button type="button" class="mode-btn is-active" data-mode="stream" aria-pressed="true">Hız testi</button>
+          <button type="button" class="mode-btn" data-mode="prompt" aria-pressed="false">Hafıza</button>
+        </div>
+      </header>
+
+      <nav class="console-controls" id="controlsBar" aria-label="Kategori ve süre">
+        <div class="text-group" role="group" aria-label="İçerik kategorisi" id="categoryGroup">
+          <button type="button" class="text-btn is-active" data-category="all" aria-pressed="true">Tümü</button>
+          <button type="button" class="text-btn" data-category="bash" aria-pressed="false">Linux</button>
+          <button type="button" class="text-btn" data-category="netsec" aria-pressed="false">Ağ</button>
+          <button type="button" class="text-btn" data-category="python" aria-pressed="false">Python</button>
+          <button type="button" class="text-btn" data-category="cpp" aria-pressed="false">C++</button>
+          <button type="button" class="text-btn" data-category="sql" aria-pressed="false">SQL</button>
+        </div>
+
+        <div class="controls-right">
+          <div class="text-group" role="group" aria-label="Test süresi" id="durationGroup">
+            <button type="button" class="text-btn" data-duration="30" aria-pressed="false">30s</button>
+            <button type="button" class="text-btn is-active" data-duration="60" aria-pressed="true">60s</button>
+            <button type="button" class="text-btn" data-duration="120" aria-pressed="false">120s</button>
+            <button type="button" class="text-btn" data-duration="180" aria-pressed="false">180s</button>
+          </div>
+          <span class="bar-sep" aria-hidden="true">│</span>
+          <button type="button" class="text-btn reset-btn" id="resetBtn" aria-label="Testi sıfırla (Esc)">Testi sıfırla</button>
+        </div>
+      </nav>
+
+      <div class="timer-rail" aria-hidden="true">
+        <svg viewBox="0 0 1000 2" preserveAspectRatio="none">
+          <rect x="0" y="0" width="1000" height="2" class="timer-rail-track" />
+          <rect id="timerBarFill" x="0" y="0" width="1000" height="2" class="timer-rail-fill" />
+        </svg>
+      </div>
+
+      <main class="workspace" id="workspace">
+        <section class="editor-view" id="editorView" aria-label="Terminal yazma alanı">
+          <div class="topic-header shutter-a" id="topicHeader">
+            <div class="topic-meta">
+              <h1 class="topic-title" id="topicTitle">Tüm konular</h1>
+              <p class="topic-sub" id="topicSub">99 kod bloğu · karışık terminal ve yazılım pratiği</p>
+            </div>
+
+            <div class="hud-counter">
+              <span class="timer-display" id="timerDisplay" aria-live="polite" aria-label="Kalan süre">01:00</span>
+              <span class="hud-live" id="liveWpm">0 wpm</span>
+            </div>
+          </div>
+
+          <div
+            class="terminal-stage"
+            id="terminalStage"
+            role="application"
+            aria-label="Terminal tamponu. Yazmaya başlamak için tıklayın veya bir tuşa basın."
+            tabindex="-1"
+          >
+            <div class="terminal-stream cascade-a" id="terminalStream" aria-live="off"></div>
+            <div class="focus-hint" id="focusHint" role="status" aria-live="polite">
+              Yazmaya başlamak için tıkla veya bir tuşa bas
+            </div>
+          </div>
+        </section>
+
+        <section class="results-view" id="resultsView" aria-label="Oturum özeti" hidden>
+          <div class="results-head">
+            <div class="results-title-group">
+              <h2 class="results-title">Oturum özeti</h2>
+              <p class="results-summary-line" id="resultsSubtitle">Süre doldu · Tümü · 60s · 0 blok</p>
+            </div>
+            <div class="results-best">
+              <span id="resultsBestText">En iyi: —</span>
+              <button type="button" class="text-btn muted-action" id="clearBestBtn">Kaydı sıfırla</button>
+            </div>
+          </div>
+
+          <div class="results-metrics" role="list" aria-label="Ana metrikler">
+            <div class="r-metric" role="listitem">
+              <span class="r-value" id="resNetWpm">0</span>
+              <span class="r-label" id="resPrimaryLabel">wpm</span>
+            </div>
+            <div class="r-metric" role="listitem">
+              <span class="r-value" id="resOverallAcc">%0</span>
+              <span class="r-label">doğruluk</span>
+            </div>
+            <div class="r-metric" role="listitem">
+              <span class="r-value" id="resSpecialAcc">—</span>
+              <span class="r-label">sembol doğruluğu</span>
+            </div>
+          </div>
+
+          <div class="results-graph" id="sparklineWrap" aria-label="Hız grafiği"></div>
+
+          <div class="results-errors" id="errorKeysRow">
+            <span class="err-heading">Zorlanılan tuşlar:</span>
+            <span class="err-inline-list" id="errorKeysList">yok — hatasız tamamlandı</span>
+          </div>
+
+          <div class="results-actions">
+            <button type="button" class="btn-primary" id="newTestBtn">Yeni test başlat <kbd>Enter</kbd></button>
+            <button type="button" class="btn-secondary" id="repeatSetBtn">Aynı seti tekrarla</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="console-dock" id="statusline">
+        <div class="dock-cell dock-left">
+          <span id="dockAcc">Doğruluk: %—</span>
+          <span class="hud-dot" aria-hidden="true">·</span>
+          <span id="dockKeys">0 vuruş</span>
+        </div>
+
+        <div class="dock-cell dock-center">
+          <span id="progressLabel">Blok 1 / 99</span>
+          <span class="hud-dot" aria-hidden="true">·</span>
+          <span id="bestBadge">En iyi: —</span>
+        </div>
+
+        <div class="dock-cell dock-right" id="shortcutsHint">
+          <span class="sc-item"><kbd>Enter</kbd> alt satır</span>
+          <span class="sc-item"><kbd>Tab+Enter</kbd> yeni</span>
+          <span class="sc-item"><kbd>Esc</kbd> sıfırla</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="./snippets.js?v=12" defer></script>
+  <script src="./app.js?v=12" defer></script>
+</body>
+</html>
